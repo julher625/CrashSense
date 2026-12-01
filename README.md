@@ -1,0 +1,143 @@
+# CrashSense
+
+DualSense (PS5 controller) support for **Crash Bandicoot N. Sane Trilogy** on PC:
+
+- **PlayStation button prompts**: the game only recognises the original DualShock 4, so CrashSense presents one.
+- **Adaptive triggers that react to the game**: when the game rumbles (hits, crates, Aku Aku…) the triggers buzz
+  and fade out; at rest they have a light, configurable resistance.
+- **Rumble and lightbar**: the game's rumble reaches the DualSense, and the lightbar glows Crash orange and flashes
+  with each hit.
+- Works over **USB and Bluetooth**. Standalone: no DS4Windows, DSX or Steam Input needed.
+
+> **Status: early / experimental.** The DualSense protocol and the effects are tested; in-game behaviour is still
+> being tuned. Feedback and issues are welcome.
+
+[Español más abajo](#en-español)
+
+## How it works
+
+```
+DualSense ──USB/BT──▶ CrashSense ──▶ virtual DualShock 4 (ViGEm) ──▶ Crash N. Sane Trilogy
+    ▲                     │                                               │
+    └── triggers, rumble, ◀── feedback engine ◀── rumble + lightbar ──────┘
+        lightbar
+```
+
+The game doesn't know what a DualSense is, and the trilogy has no adaptive-trigger code. CrashSense sits in the
+middle: it turns your DualSense into a virtual DualShock 4 the game understands, listens to the rumble the game
+sends back, and turns that into trigger effects, rumble and light on the DualSense. HidHide hides the real
+DualSense from the game so it doesn't see two controllers.
+
+## Requirements
+
+- Windows 10/11 (64-bit)
+- [ViGEm Bus Driver](https://github.com/nefarius/ViGEmBus/releases) (required; creates the virtual controller)
+- [HidHide](https://github.com/nefarius/HidHide/releases) (recommended; hides the real DualSense from the game)
+- A DualSense or DualSense Edge, by USB cable or Bluetooth
+
+## Usage
+
+1. Download `CrashSense.exe` from [Releases](../../releases) (no .NET install needed).
+2. In Steam, **turn Steam Input off for the game**: Library → Crash Bandicoot N. Sane Trilogy → Properties →
+   Controller → *Disable Steam Input*. With Steam Input on, Steam translates the controller to Xbox and the game
+   shows Xbox prompts.
+3. Connect the DualSense and start `CrashSense.exe`. Leave it open.
+4. Start the game.
+
+While it runs:
+
+| | |
+|---|---|
+| **Mute button** | Pauses / resumes the trigger effects (mic LED on = paused) |
+| **Ctrl+C** | Quits; the DualSense is un-hidden and its triggers are freed |
+
+Other commands:
+
+```powershell
+CrashSense.exe demo         # try every trigger effect, no game needed
+CrashSense.exe --siempre    # run the effects even if the game isn't detected
+CrashSense.exe leer 5       # show what the DualSense sends for 5 seconds
+CrashSense.exe lista        # list connected DualSense controllers
+```
+
+## Settings
+
+Created on first run at `%APPDATA%\CrashSense\settings.json` (keys are in Spanish). Restart CrashSense after editing.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `procesosDelJuego` | `["CrashBandicootNSaneTrilogy"]` | Process names that count as "the game is open" |
+| `soloConElJuegoAbierto` | `true` | Trigger effects only while the game is open |
+| `ocultarDualSense` | `true` | Hide the real DualSense with HidHide |
+| `intensidadVibracion` | `100` | Rumble strength, 0–100 % |
+| `gatillosConGolpes` | `true` | Triggers buzz when the game rumbles |
+| `umbralGolpe` | `15` | Minimum rumble (%) that reaches the triggers |
+| `duracionGolpeMs` | `300` | How long the buzz takes to fade |
+| `frecuenciaGolpeFuerteHz` / `frecuenciaGolpeSuaveHz` | `30` / `90` | Buzz frequency for heavy / light rumble |
+| `gatilloL2`, `gatilloR2` | resistance from zone 3, strength 2 | Rest effect per trigger (see below) |
+| `colorBarra` | `#FF5A00` | Lightbar colour |
+| `usarColorDelJuego` | `true` | Use the game's colour if it sends one |
+| `destelloConGolpes` | `true` | Lightbar flashes towards white on hits |
+
+Rest effect (`gatilloL2` / `gatilloR2`): `modo` is `Libre` (free), `Resistencia` (constant resistance),
+`Arma` (gun trigger that clicks between `desde` and `hasta`) or `Vibracion`. `desde` is the zone where it starts
+(0 = released, 9 = fully pressed), `fuerza` goes from 1 to 8.
+
+## Building
+
+```powershell
+dotnet test
+dotnet run --project src/CrashSense -- demo
+dotnet publish src/CrashSense -c Release -o publish
+```
+
+Needs the .NET 10 SDK. `publish` produces a single self-contained `CrashSense.exe`.
+
+| Project | |
+|---|---|
+| `src/CrashSense.Core` | DualSense protocol, virtual DualShock 4, HidHide, feedback engine, settings |
+| `src/CrashSense` | Console app |
+| `tests/CrashSense.Tests` | Protocol and engine tests |
+
+## Credits
+
+- DualSense report layout: the Linux kernel's `hid-playstation` driver.
+- Adaptive trigger encodings: Nielk1's reverse-engineered *TriggerEffectGenerator*.
+- [ViGEm](https://github.com/nefarius/ViGEmBus) and [HidHide](https://github.com/nefarius/HidHide) by Nefarius.
+- [HidSharp](https://www.zer7.com/software/hidsharp).
+
+Not affiliated with Sony, Activision or Toys for Bob. Crash Bandicoot and DualSense are trademarks of their owners.
+MIT licensed.
+
+---
+
+## En español
+
+CrashSense agrega soporte de **DualSense (mando de PS5)** a **Crash Bandicoot N. Sane Trilogy** en PC:
+iconos de PlayStation, **gatillos adaptativos que reaccionan al juego**, vibración y barra de luz.
+Funciona por USB y Bluetooth, y no necesita DS4Windows, DSX ni Steam Input.
+
+**Cómo funciona:** el juego solo reconoce el DualShock 4 original. CrashSense convierte tu DualSense en un DS4
+virtual (con ViGEm), escucha la vibración que manda el juego y la transforma en efectos de los gatillos, vibración
+y destellos de luz en el DualSense. HidHide oculta el DualSense real para que el juego no vea dos controles.
+
+**Necesitas:** Windows 10/11 de 64 bits, [ViGEm Bus](https://github.com/nefarius/ViGEmBus/releases) (obligatorio) y
+[HidHide](https://github.com/nefarius/HidHide/releases) (recomendado).
+
+**Uso:**
+
+1. Descarga `CrashSense.exe` desde [Releases](../../releases). No hace falta instalar .NET.
+2. En Steam, **desactiva Steam Input para el juego**: Biblioteca → Crash Bandicoot N. Sane Trilogy → Propiedades →
+   Control → *Desactivar Steam Input*. Si queda activo, Steam lo convierte en mando de Xbox y salen iconos de Xbox.
+3. Conecta el DualSense y abre `CrashSense.exe`. Déjalo abierto.
+4. Abre el juego.
+
+- **Botón de micrófono:** pausa o reanuda los gatillos (luz del micrófono encendida = en pausa).
+- **Ctrl+C:** cierra CrashSense, vuelve a mostrar el DualSense y libera los gatillos.
+- `CrashSense.exe demo` prueba todos los efectos sin abrir el juego.
+
+Los ajustes están en `%APPDATA%\CrashSense\settings.json` (la tabla de arriba explica cada uno). Reinicia CrashSense
+después de cambiarlos.
+
+**Estado:** experimental. El protocolo del DualSense y los efectos están probados; el comportamiento dentro del
+juego todavía se está afinando. Los reportes y sugerencias son bienvenidos.
