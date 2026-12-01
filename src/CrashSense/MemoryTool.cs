@@ -60,6 +60,8 @@ internal static class MemoryTool
                 return Pointers(memory, ParseAddress(Arg(args, 2)), args.Length > 3 ? (ulong)ParseInt(args[3]) : 0x4000);
             case "patron":
                 return Pattern(memory, args.Skip(2));
+            case "estado":
+                return LiveState(memory, settings, args.Length > 2 ? ParseInt(args[2]) : 30);
             case "vigilar":
                 return Watch(memory, args.Skip(2).ToArray());
             default:
@@ -107,6 +109,30 @@ internal static class MemoryTool
                 last[z] = now;
             }
             Thread.Sleep(50);
+        }
+        return 0;
+    }
+
+    /// <summary>memoria estado [segundos]: prints the counters read through the pointer paths, and every event.</summary>
+    private static int LiveState(GameMemory memory, CrashSenseSettings settings, int seconds)
+    {
+        var reader = new GameStateReader(settings.Pointers.ToPointers());
+        var detector = new GameEventDetector();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        GameCounters? shown = null;
+        while (clock.Elapsed.TotalSeconds < seconds && !memory.HasExited)
+        {
+            GameCounters c = reader.Read(memory);
+            foreach (GameEvent e in detector.Update(c))
+            {
+                Console.WriteLine($"{clock.Elapsed.TotalSeconds,7:F2}s  EVENTO {e.Kind} x{e.Amount} (ahora {e.Value})");
+            }
+            if (c != shown)
+            {
+                Console.WriteLine($"{clock.Elapsed.TotalSeconds,7:F2}s  frutas {c.Wumpa?.ToString() ?? "-"} · cajas {c.Crates?.ToString() ?? "-"} · vidas {c.Lives?.ToString() ?? "-"} · máscaras {c.Masks?.ToString() ?? "-"}");
+                shown = c;
+            }
+            Thread.Sleep(33);
         }
         return 0;
     }

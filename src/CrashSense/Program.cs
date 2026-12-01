@@ -233,10 +233,15 @@ internal static class Program
 
             var clock = Stopwatch.StartNew();
             TimeSpan lastStatus = TimeSpan.Zero;
+            var memory = new GameMemoryLink(settings);
             while (!Quit.IsCancellationRequested && !lost.IsSet)
             {
                 bool gameRunning = watcher.IsRunning(clock.Elapsed);
                 bool gameActive = always || !settings.OnlyWhileGameRuns || gameRunning;
+                if (gameRunning && settings.ReadGameMemory)
+                {
+                    memory.Poll(clock.Elapsed, engine);
+                }
                 DualSenseOutput output = engine.Compute(clock.Elapsed, gameActive, effectsEnabled);
                 device.SetOutput(output);
 
@@ -250,10 +255,11 @@ internal static class Program
                         : engine.ImpactLevel > 0 ? $"golpe {engine.ImpactLevel}/8"
                         : $"L2 {output.LeftTrigger} · R2 {output.RightTrigger}";
                     string battery = device.Input is { BatteryPercent: >= 0 } i ? $"{i.BatteryPercent}%" : "?";
-                    Status($"Juego: {game} | Vibración del juego: {r.HeavyMotor,3}/{r.LightMotor,3} | Gatillos: {triggers} | Batería {battery}");
+                    Status($"Juego: {game} | {memory.Describe()} | Vibración {r.HeavyMotor,3}/{r.LightMotor,3} | Gatillos: {triggers} | Batería {battery}");
                 }
                 Thread.Sleep(10);
             }
+            memory.Dispose();
 
             if (lost.IsSet)
             {

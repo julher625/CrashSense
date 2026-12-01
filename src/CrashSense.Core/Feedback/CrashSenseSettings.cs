@@ -37,6 +37,28 @@ public sealed class TriggerRestSettings
     };
 }
 
+/// <summary>Pointer paths to the game's counters (see <see cref="CrashSense.Core.Memory.PointerPath"/>).</summary>
+public sealed class PointerSettings
+{
+    [JsonPropertyName("frutas")]
+    public string Wumpa { get; set; } = "exe+1A69A98,18,70,B48";
+
+    [JsonPropertyName("vidas")]
+    public string Lives { get; set; } = "exe+1AA27C8,10";
+
+    [JsonPropertyName("cajas")]
+    public string Crates { get; set; } = "exe+1A877A0,70,60,D38";
+
+    [JsonPropertyName("mascaras")]
+    public string Masks { get; set; } = "exe+1A69A98,78,A0,38";
+
+    public CrashSense.Core.Memory.GamePointers ToPointers() => new(
+        Parse(Wumpa), Parse(Lives), Parse(Crates), Parse(Masks));
+
+    private static CrashSense.Core.Memory.PointerPath? Parse(string text) =>
+        CrashSense.Core.Memory.PointerPath.TryParse(text, out var path) ? path : null;
+}
+
 /// <summary>CrashSense settings, stored as JSON with Spanish keys so they can be edited by hand.</summary>
 public sealed class CrashSenseSettings
 {
@@ -95,6 +117,21 @@ public sealed class CrashSenseSettings
     /// <summary>R2 at rest: firm resistance, so crouching and sliding feel like pushing down.</summary>
     [JsonPropertyName("gatilloR2")]
     public TriggerRestSettings RightTrigger { get; set; } = new() { Mode = "Resistencia", Start = 2, Strength = 4 };
+
+    /// <summary>Read fruit, crates, lives and Aku Aku masks from the game's memory (read-only).</summary>
+    [JsonPropertyName("leerMemoriaDelJuego")]
+    public bool ReadGameMemory { get; set; } = true;
+
+    /// <summary>Rumble, trigger and light effects for each fruit, crate, life and mask.</summary>
+    [JsonPropertyName("efectosDelJuego")]
+    public bool GameEventEffects { get; set; } = true;
+
+    /// <summary>
+    /// Pointer paths to the counters ("exe+module offset,offset,…,final offset", hex). From the community
+    /// Cheat Engine table by tentaclelad (FearLessRevolution t=32930); still valid after the Nov 2026 update.
+    /// </summary>
+    [JsonPropertyName("punteros")]
+    public PointerSettings Pointers { get; set; } = new();
 
     /// <summary>Lightbar colour as #RRGGBB (Crash orange by default).</summary>
     [JsonPropertyName("colorBarra")]
