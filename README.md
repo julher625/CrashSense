@@ -17,7 +17,11 @@ DualSense (PS5 controller) support for **Crash Bandicoot N. Sane Trilogy** on PC
   | Life lost | heavy hit, triggers at full strength, red lightbar |
   | Aku Aku mask picked up / lost | soft golden pulse / hard hit |
   | Masks held | shown on the player LEDs; the lightbar shimmers gold for exactly as long as Aku Aku's invincibility lasts |
+| **Invincible (3 masks)** | **HD haptics: the game's own audio — the invincibility music and every sound — plays on the DualSense's haptic motors** (USB) |
 
+- **HD haptics while invincible**: over USB the DualSense is a 4-channel sound card whose channels 3-4 drive the
+  haptic motors, like PS5 games do. While Aku Aku makes you invincible, CrashSense captures the game's audio
+  (only the game, through Windows process loopback) and plays it on those motors, left and right.
 - **Rumble and lightbar**: the game's own rumble also reaches the DualSense and the triggers, and the lightbar
   glows Crash orange.
 - Works over **USB and Bluetooth**. Standalone: no DS4Windows, DSX or Steam Input needed.
@@ -78,7 +82,15 @@ CrashSense.exe demo         # try every trigger effect, no game needed
 CrashSense.exe --siempre    # run the effects even if the game isn't detected
 CrashSense.exe leer 5       # show what the DualSense sends for 5 seconds
 CrashSense.exe lista        # list connected DualSense controllers
+CrashSense.exe --haptica-siempre  # game audio on the haptic motors all the time (for tuning)
+CrashSense.exe haptica tono       # test tone on the left, then right, haptic motor (USB)
+CrashSense.exe haptica juego 10   # the game's audio on the haptic motors for 10 seconds
+CrashSense.exe haptica sesiones   # which apps are playing sound, and how loud
 ```
+
+Haptics need Windows 10 2004 or later (process loopback capture) and the controller on a **USB cable**; over
+Bluetooth the normal rumble effects are used instead. The game must actually be making sound: some setups mute it
+while its window is in the background.
 
 ## Settings
 
@@ -105,6 +117,12 @@ Created on first run at `%APPDATA%\CrashSense\settings.json` (keys are in Spanis
 | `leerMemoriaDelJuego` | `true` | Read fruit, crates, lives and masks from the game (read-only) |
 | `efectosDelJuego` | `true` | Effects for each fruit, crate, life and mask |
 | `punteros` | see below | Pointer paths to `frutas`, `vidas`, `cajas`, `mascaras`, `invencible` |
+| `hapticaInvencible` | `true` | Play the game's audio on the haptic motors while invincible (USB only) |
+| `hapticaGanancia` | `3.0` | Haptics strength (game audio × this) |
+| `hapticaFiltroHz` | `800` | Only sound below this reaches the motors: lower = more thump, higher = more buzz |
+
+`hapticaGanancia` and `hapticaFiltroHz` are re-read every second while CrashSense runs, so they can be tuned while
+playing.
 
 Rest effect (`gatilloL2` / `gatilloR2`): `modo` is `Libre` (free), `Resistencia` (constant resistance),
 `Arma` (gun trigger that clicks between `desde` and `hasta`) or `Vibracion`. `desde` is the zone where it starts
@@ -191,6 +209,9 @@ saber qué acaba de pasar.
 - **Ctrl+C:** cierra CrashSense, vuelve a mostrar el DualSense y libera los gatillos.
 - **Las luces bajo el panel táctil** muestran las máscaras de Aku Aku que llevas; con 3 (invencible) la barra
   brilla dorada.
+- **Háptica HD con la invencibilidad (por cable USB):** mientras Aku Aku te hace invencible, los motores del
+  DualSense reproducen el sonido del propio juego (la música de la invencibilidad, los golpes, las cajas), como en
+  los juegos de PS5. La fuerza (`hapticaGanancia`) y el filtro (`hapticaFiltroHz`) se pueden cambiar en vivo.
 - `CrashSense.exe demo` prueba todos los efectos sin abrir el juego.
 - `CrashSense.exe memoria estado 30` muestra en vivo frutas, cajas, vidas y máscaras durante 30 segundos.
 

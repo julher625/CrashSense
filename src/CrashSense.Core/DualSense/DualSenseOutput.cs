@@ -11,7 +11,8 @@ public readonly record struct DualSenseOutput(
     byte Green,
     byte Blue,
     byte PlayerLeds,
-    bool MicLed)
+    bool MicLed,
+    bool AudioHaptics = false)
 {
     /// <summary>Player LEDs bit mask (5 LEDs under the touchpad, bit 0 = leftmost).</summary>
     public const byte PlayerLedCenter = 0x04;
@@ -50,17 +51,22 @@ public static class DualSenseOutputReport
     /// Fills the 47-byte common block. <paramref name="vibrationV2"/> must be true on firmware 2.24 and later,
     /// which ignores the old "compatible vibration" flag.
     /// </summary>
+    /// <remarks>
+    /// With <see cref="DualSenseOutput.AudioHaptics"/> the rumble-emulation flags are left out, so the haptic
+    /// motors follow the audio sent to channels 3-4 of the controller's USB sound card instead.
+    /// </remarks>
     public static void WriteCommon(Span<byte> c, in DualSenseOutput o, bool vibrationV2)
     {
         c[..CommonLength].Clear();
-        c[0] = (byte)(HapticsSelect | RightTriggerEffect | LeftTriggerEffect | (vibrationV2 ? 0 : CompatibleVibration));
+        byte rumbleFlags = o.AudioHaptics ? (byte)0 : (byte)(HapticsSelect | (vibrationV2 ? 0 : CompatibleVibration));
+        c[0] = (byte)(rumbleFlags | RightTriggerEffect | LeftTriggerEffect);
         c[1] = MicMuteLedControl | LightbarControl | PlayerIndicatorControl;
-        c[2] = o.LightMotor;   // motor_right: small, high-frequency
-        c[3] = o.HeavyMotor;   // motor_left: big, low-frequency
+        c[2] = o.AudioHaptics ? (byte)0 : o.LightMotor;   // motor_right: small, high-frequency
+        c[3] = o.AudioHaptics ? (byte)0 : o.HeavyMotor;   // motor_left: big, low-frequency
         c[8] = (byte)(o.MicLed ? 1 : 0);
         o.RightTrigger.Bytes.CopyTo(c[10..]);
         o.LeftTrigger.Bytes.CopyTo(c[21..]);
-        c[38] = (byte)(vibrationV2 ? CompatibleVibration2 : 0);
+        c[38] = (byte)(vibrationV2 && !o.AudioHaptics ? CompatibleVibration2 : 0);
         c[42] = 0; // LED brightness: 0 = high
         c[43] = (byte)(o.PlayerLeds & 0x1F);
         c[44] = o.Red;

@@ -29,6 +29,7 @@ public sealed class GameFeedbackEngine
     private TimeSpan? _lastTick;
     private int _masks;
     private bool? _invincible;
+    private bool _audioHapticsAvailable;
 
     public GameFeedbackEngine(CrashSenseSettings settings)
     {
@@ -37,6 +38,18 @@ public sealed class GameFeedbackEngine
         _rightRest = settings.RightTrigger.ToEffect();
         _baseColor = settings.ParseLightbarColor();
     }
+
+    /// <summary>The controller can play sound on its haptic motors right now (USB, game audio captured).</summary>
+    public void SetAudioHapticsAvailable(bool available)
+    {
+        lock (_lock)
+        {
+            _audioHapticsAvailable = available;
+        }
+    }
+
+    /// <summary>True when the last <see cref="Compute"/> handed the motors to the game's audio.</summary>
+    public bool AudioHapticsActive { get; private set; }
 
     /// <summary>Current hit strength 1..8, or 0 when the triggers are at rest. For the status line.</summary>
     public int ImpactLevel { get; private set; }
@@ -240,7 +253,15 @@ public sealed class GameFeedbackEngine
                 3 => 0x1F,
                 _ => DualSenseOutput.PlayerLedCenter,
             });
-            return new DualSenseOutput(heavy, light, left, right, r, g, b, playerLeds, MicLed: !effectsEnabled);
+            // Invincible: the motors play the game's own audio (the Aku Aku music) instead of rumble.
+            bool audioHaptics = triggersLive && _settings.HapticInvincible && _audioHapticsAvailable
+                && (_invincible ?? _masks >= 3);
+            AudioHapticsActive = audioHaptics;
+            if (audioHaptics)
+            {
+                heavy = light = 0;
+            }
+            return new DualSenseOutput(heavy, light, left, right, r, g, b, playerLeds, MicLed: !effectsEnabled, audioHaptics);
         }
     }
 

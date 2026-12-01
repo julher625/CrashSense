@@ -18,6 +18,9 @@ internal static class Program
 {
     private static readonly CancellationTokenSource Quit = new();
 
+    /// <summary>--haptica-siempre: game audio on the haptic motors all the time (for tuning).</summary>
+    private static bool _hapticAlways;
+
     private static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
@@ -29,6 +32,7 @@ internal static class Program
 
         string command = args.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal))?.ToLowerInvariant() ?? "";
         bool always = args.Contains("--siempre", StringComparer.OrdinalIgnoreCase);
+        _hapticAlways = args.Contains("--haptica-siempre", StringComparer.OrdinalIgnoreCase);
         try
         {
             return command switch
@@ -36,6 +40,7 @@ internal static class Program
                 "lista" or "list" => List(),
                 "leer" or "read" => Read(args.Length > 1 && int.TryParse(args[1], out int s) ? s : 5),
                 "demo" => Demo(),
+                "haptica" => HapticsTest(args),
                 "memoria" => MemoryTool.Run(args, CrashSenseSettings.LoadOrCreate(CrashSenseSettings.DefaultPath, out _)),
                 "" => Run(always),
                 _ => Usage(),
@@ -138,6 +143,69 @@ internal static class Program
         return 0;
     }
 
+    /// <summary>
+    /// haptica tono: test tone on the haptic motors (left, then right). haptica juego [s]: the game's own audio
+    /// on the haptic motors for s seconds. USB only.
+    /// </summary>
+    private static int HapticsTest(string[] args)
+    {
+        string mode = args.Length > 1 ? args[1].ToLowerInvariant() : "tono";
+        if (mode == "sesiones")
+        {
+            using var enumerator = new NAudio.CoreAudioApi.MMDeviceEnumerator();
+            foreach (var dev in enumerator.EnumerateAudioEndPoints(NAudio.CoreAudioApi.DataFlow.Render, NAudio.CoreAudioApi.DeviceState.Active))
+            {
+                var sessions = dev.AudioSessionManager.Sessions;
+                for (int i = 0; i < sessions.Count; i++)
+                {
+                    var session = sessions[i];
+                    string name;
+                    try { name = System.Diagnostics.Process.GetProcessById((int)session.GetProcessID).ProcessName; }
+                    catch (Exception) { name = "?"; }
+                    Console.WriteLine($"{dev.FriendlyName} | {name} (PID {session.GetProcessID}) | {session.State} | pico {session.AudioMeterInformation.MasterPeakValue:F3} | silenciado {session.SimpleAudioVolume.Mute}");
+                }
+            }
+            return 0;
+        }
+        using var device = OpenOrThrow();
+        device.SetOutput(DualSenseOutput.Default with { Red = 255, Green = 200, Blue = 40, AudioHaptics = true });
+        using var haptics = CrashSense.Core.Audio.DualSenseHaptics.TryOpen(new CrashSense.Core.Audio.HapticSettings(), out string? error);
+        if (haptics is null)
+        {
+            Console.WriteLine(error);
+            return 1;
+        }
+        Console.WriteLine($"Audio: {haptics.DeviceName}");
+        if (mode == "tono")
+        {
+            Console.WriteLine("Tono de 150 Hz: medio segundo en el motor izquierdo, medio en el derecho, durante 4 s.");
+            haptics.PlayTestTone(150, TimeSpan.FromSeconds(4));
+            Quit.Token.WaitHandle.WaitOne(4500);
+            return 0;
+        }
+
+        int seconds = args.Length > 2 && int.TryParse(args[2], out int s) ? s : 10;
+        var settings = CrashSenseSettings.LoadOrCreate(CrashSenseSettings.DefaultPath, out _);
+        using var game = CrashSense.Core.Memory.GameMemory.TryOpen(settings.GameProcesses)
+            ?? throw new InvalidOperationException("No encontré el juego abierto.");
+        using var capture = CrashSense.Core.Audio.ProcessAudioCapture.Start(game.Process.Id);
+        long samples = 0;
+        float peak = 0;
+        capture.DataAvailable += (data, count) =>
+        {
+            haptics.Push(data, count);
+            samples += count;
+            for (int i = 0; i < count; i++) peak = Math.Max(peak, Math.Abs(data[i]));
+        };
+        haptics.Active = true;
+        Console.WriteLine($"Audio del juego → motores hápticos durante {seconds} s…");
+        Quit.Token.WaitHandle.WaitOne(seconds * 1000);
+        haptics.Active = false;
+        Thread.Sleep(100);
+        Console.WriteLine($"Capturadas {samples / 2 / 48000.0:F1} s de audio, pico {peak:F2}.");
+        return 0;
+    }
+
     private static int Run(bool always)
     {
         string settingsPath = CrashSenseSettings.DefaultPath;
@@ -234,6 +302,7 @@ internal static class Program
             var clock = Stopwatch.StartNew();
             TimeSpan lastStatus = TimeSpan.Zero;
             var memory = new GameMemoryLink(settings);
+            using var hapticsLink = new HapticsLink(settings, CrashSenseSettings.DefaultPath, info.Connection, _hapticAlways);
             while (!Quit.IsCancellationRequested && !lost.IsSet)
             {
                 bool gameRunning = watcher.IsRunning(clock.Elapsed);
@@ -244,6 +313,7 @@ internal static class Program
                 }
                 DualSenseOutput output = engine.Compute(clock.Elapsed, gameActive, effectsEnabled);
                 device.SetOutput(output);
+                hapticsLink.Tick(clock.Elapsed, gameRunning ? memory.ProcessId : null, engine);
 
                 if (clock.Elapsed - lastStatus > TimeSpan.FromMilliseconds(250))
                 {
@@ -255,7 +325,7 @@ internal static class Program
                         : engine.ImpactLevel > 0 ? $"golpe {engine.ImpactLevel}/8"
                         : $"L2 {output.LeftTrigger} · R2 {output.RightTrigger}";
                     string battery = device.Input is { BatteryPercent: >= 0 } i ? $"{i.BatteryPercent}%" : "?";
-                    Status($"Juego: {game} | {memory.Describe()} | Vibración {r.HeavyMotor,3}/{r.LightMotor,3} | Gatillos: {triggers} | Batería {battery}");
+                    Status($"Juego: {game} | {memory.Describe()} | {hapticsLink.Describe()} | Vibración {r.HeavyMotor,3}/{r.LightMotor,3} | Gatillos: {triggers} | Batería {battery}");
                 }
                 Thread.Sleep(10);
             }

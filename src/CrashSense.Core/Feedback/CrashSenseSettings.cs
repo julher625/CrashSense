@@ -139,6 +139,23 @@ public sealed class CrashSenseSettings
     [JsonPropertyName("punteros")]
     public PointerSettings Pointers { get; set; } = new();
 
+    /// <summary>
+    /// While Aku Aku makes Crash invincible, the game's own audio (the invincibility music and every sound)
+    /// drives the DualSense's haptic motors directly. USB only; over Bluetooth the normal effects stay.
+    /// </summary>
+    [JsonPropertyName("hapticaInvencible")]
+    public bool HapticInvincible { get; set; } = true;
+
+    /// <summary>How much the game audio is amplified for the haptic motors (1 = as loud as the game).</summary>
+    [JsonPropertyName("hapticaGanancia")]
+    public double HapticGain { get; set; } = 3.0;
+
+    /// <summary>Only frequencies below this reach the motors; lower = more thump, higher = more buzz.</summary>
+    [JsonPropertyName("hapticaFiltroHz")]
+    public double HapticLowPassHz { get; set; } = 800;
+
+    public CrashSense.Core.Audio.HapticSettings ToHapticSettings() => new(HapticGain, HapticLowPassHz);
+
     /// <summary>Lightbar colour as #RRGGBB (Crash orange by default).</summary>
     [JsonPropertyName("colorBarra")]
     public string LightbarColor { get; set; } = "#FF5A00";

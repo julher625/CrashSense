@@ -59,6 +59,9 @@ internal sealed class GameMemoryLink(CrashSenseSettings settings) : IDisposable
         }
     }
 
+    /// <summary>The game's process id while it is open and readable.</summary>
+    public int? ProcessId => _memory is { HasExited: false } m ? m.Process.Id : null;
+
     public string Describe()
     {
         if (!settings.ReadGameMemory)
