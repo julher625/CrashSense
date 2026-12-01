@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>CrashSense</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>CrashSense</Product>
     <Description>DualSense adaptive triggers, rumble and PlayStation prompts for Crash Bandicoot N. Sane Trilogy on PC.</Description>
   </PropertyGroup>
