@@ -28,19 +28,13 @@ public sealed class TriggerRestSettings
     [JsonPropertyName("frecuenciaHz")]
     public int FrequencyHz { get; set; } = 40;
 
-    public TriggerEffect ToEffect() => Normalize(Mode) switch
+    public TriggerEffect ToEffect() => SpanishText.Fold(Mode) switch
     {
         "resistencia" => TriggerEffect.Feedback(Start, Strength),
         "arma" => TriggerEffect.Weapon(Start, End, Strength),
         "vibracion" => TriggerEffect.Vibration(Start, Strength, FrequencyHz),
         _ => TriggerEffect.Off,
     };
-
-    private static string Normalize(string? mode)
-    {
-        string text = (mode ?? "").Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
-        return new string(text.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
-    }
 }
 
 /// <summary>CrashSense settings, stored as JSON with Spanish keys so they can be edited by hand.</summary>
@@ -82,11 +76,25 @@ public sealed class CrashSenseSettings
     [JsonPropertyName("frecuenciaGolpeSuaveHz")]
     public int LightImpactHz { get; set; } = 90;
 
-    [JsonPropertyName("gatilloL2")]
-    public TriggerRestSettings LeftTrigger { get; set; } = new();
+    /// <summary>What L2 does: "Girar" (□), "Agacharse" (○), "Saltar" (✕) or "Original" (Crash 3's bazooka).</summary>
+    [JsonPropertyName("accionL2")]
+    public string LeftTriggerAction { get; set; } = "Girar";
 
+    /// <summary>What R2 does: "Agacharse" (○), "Girar" (□), "Saltar" (✕) or "Original" (Crash 3's Crash Dash).</summary>
+    [JsonPropertyName("accionR2")]
+    public string RightTriggerAction { get; set; } = "Agacharse";
+
+    /// <summary>How far (0..100 %) a trigger has to go for its action to count. 55 % lines up with the L2 click.</summary>
+    [JsonPropertyName("umbralGatilloPorcentaje")]
+    public int TriggerPressPercent { get; set; } = 55;
+
+    /// <summary>L2 at rest: a gun-style click right where the spin fires.</summary>
+    [JsonPropertyName("gatilloL2")]
+    public TriggerRestSettings LeftTrigger { get; set; } = new() { Mode = "Arma", Start = 3, End = 5, Strength = 6 };
+
+    /// <summary>R2 at rest: firm resistance, so crouching and sliding feel like pushing down.</summary>
     [JsonPropertyName("gatilloR2")]
-    public TriggerRestSettings RightTrigger { get; set; } = new();
+    public TriggerRestSettings RightTrigger { get; set; } = new() { Mode = "Resistencia", Start = 2, Strength = 4 };
 
     /// <summary>Lightbar colour as #RRGGBB (Crash orange by default).</summary>
     [JsonPropertyName("colorBarra")]
@@ -122,7 +130,10 @@ public sealed class CrashSenseSettings
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CrashSense", "settings.json");
 
-    /// <summary>Loads the settings, creating the file with the defaults the first time.</summary>
+    /// <summary>
+    /// Loads the settings, creating the file with the defaults the first time. When a newer version adds keys,
+    /// they are written into the existing file (keeping the user's values) so every option is visible.
+    /// </summary>
     public static CrashSenseSettings LoadOrCreate(string path, out string? warning)
     {
         warning = null;
@@ -130,7 +141,13 @@ public sealed class CrashSenseSettings
         {
             try
             {
-                return JsonSerializer.Deserialize<CrashSenseSettings>(File.ReadAllText(path), JsonOptions) ?? new();
+                string json = File.ReadAllText(path);
+                var loaded = JsonSerializer.Deserialize<CrashSenseSettings>(json, JsonOptions) ?? new();
+                if (MissesKeys(json, loaded))
+                {
+                    TryWrite(path, loaded, ref warning);
+                }
+                return loaded;
             }
             catch (JsonException ex)
             {
@@ -139,6 +156,25 @@ public sealed class CrashSenseSettings
             }
         }
         var settings = new CrashSenseSettings();
+        TryWrite(path, settings, ref warning);
+        return settings;
+    }
+
+    private static bool MissesKeys(string json, CrashSenseSettings loaded)
+    {
+        using var existing = JsonDocument.Parse(json, new JsonDocumentOptions
+        {
+            CommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+        });
+        using var full = JsonDocument.Parse(JsonSerializer.Serialize(loaded, JsonOptions));
+        var present = existing.RootElement.EnumerateObject().Select(p => p.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return full.RootElement.EnumerateObject().Any(p => !present.Contains(p.Name));
+    }
+
+    private static void TryWrite(string path, CrashSenseSettings settings, ref string? warning)
+    {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -146,9 +182,8 @@ public sealed class CrashSenseSettings
         }
         catch (IOException ex)
         {
-            warning = $"No se pudo crear {path}: {ex.Message}";
+            warning = $"No se pudo guardar {path}: {ex.Message}";
         }
-        return settings;
     }
 
     public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);

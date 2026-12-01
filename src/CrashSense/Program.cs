@@ -209,6 +209,9 @@ internal static class Program
                 (hidden ? " · oculto para los juegos (HidHide)" : ""));
             Console.WriteLine("Botón de micrófono: pausa/activa los gatillos (luz del micrófono encendida = en pausa). Ctrl+C para salir.");
 
+            var remapper = new TriggerRemapper(settings);
+            Console.WriteLine($"L2 = {TriggerRemapper.Describe(remapper.Left)} · R2 = {TriggerRemapper.Describe(remapper.Right)}");
+
             var engine = new GameFeedbackEngine(settings);
             pad = host.CreateDualShock4();
             pad.FeedbackReceived += (_, feedback) => engine.OnGameFeedback(feedback);
@@ -222,7 +225,7 @@ internal static class Program
                     effectsEnabled = !effectsEnabled;
                 }
                 lastMute = input.Mute;
-                pad.Update(input.Pad);
+                pad.Update(remapper.Apply(input.Pad));
             };
             device.Disconnected += (_, _) => lost.Set();
             device.Start();

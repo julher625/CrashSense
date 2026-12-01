@@ -3,8 +3,11 @@
 DualSense (PS5 controller) support for **Crash Bandicoot N. Sane Trilogy** on PC:
 
 - **PlayStation button prompts**: the game only recognises the original DualShock 4, so CrashSense presents one.
+- **Triggers you actually use**: the trilogy barely uses L2/R2, so CrashSense gives them moves:
+  **L2 = spin** (with a gun-style click right where the spin fires) and **R2 = crouch / slide / body slam**
+  (with firm resistance). The face buttons keep working as usual.
 - **Adaptive triggers that react to the game**: when the game rumbles (hits, crates, Aku Aku…) the triggers buzz
-  and fade out; at rest they have a light, configurable resistance.
+  and fade out.
 - **Rumble and lightbar**: the game's rumble reaches the DualSense, and the lightbar glows Crash orange and flashes
   with each hit.
 - Works over **USB and Bluetooth**. Standalone: no DS4Windows, DSX or Steam Input needed.
@@ -74,7 +77,11 @@ Created on first run at `%APPDATA%\CrashSense\settings.json` (keys are in Spanis
 | `umbralGolpe` | `15` | Minimum rumble (%) that reaches the triggers |
 | `duracionGolpeMs` | `300` | How long the buzz takes to fade |
 | `frecuenciaGolpeFuerteHz` / `frecuenciaGolpeSuaveHz` | `30` / `90` | Buzz frequency for heavy / light rumble |
-| `gatilloL2`, `gatilloR2` | resistance from zone 3, strength 2 | Rest effect per trigger (see below) |
+| `accionL2` | `Girar` | What L2 does: `Girar` (spin, □), `Agacharse` (crouch/slide, ○), `Saltar` (jump, ✕) or `Original` |
+| `accionR2` | `Agacharse` | What R2 does (same options) |
+| `umbralGatilloPorcentaje` | `55` | How far (%) a trigger must be pressed for its action to count |
+| `gatilloL2` | `Arma` 3→5, strength 6 | Rest effect of L2: a click where the spin fires (see below) |
+| `gatilloR2` | `Resistencia` from 2, strength 4 | Rest effect of R2: firm resistance |
 | `colorBarra` | `#FF5A00` | Lightbar colour |
 | `usarColorDelJuego` | `true` | Use the game's colour if it sends one |
 | `destelloConGolpes` | `true` | Lightbar flashes towards white on hits |
@@ -82,6 +89,10 @@ Created on first run at `%APPDATA%\CrashSense\settings.json` (keys are in Spanis
 Rest effect (`gatilloL2` / `gatilloR2`): `modo` is `Libre` (free), `Resistencia` (constant resistance),
 `Arma` (gun trigger that clicks between `desde` and `hasta`) or `Vibracion`. `desde` is the zone where it starts
 (0 = released, 9 = fully pressed), `fuerza` goes from 1 to 8.
+
+**Crash 3 note:** in Warped, R2 is the Crash Dash (once unlocked) and L2 + ○ fires the Fruit Bazooka. A trigger with
+an action no longer reaches the game as a trigger, so set `accionR2` / `accionL2` to `Original` when you want those
+moves back.
 
 ## Building
 
@@ -132,6 +143,9 @@ y destellos de luz en el DualSense. HidHide oculta el DualSense real para que el
 3. Conecta el DualSense y abre `CrashSense.exe`. Déjalo abierto.
 4. Abre el juego.
 
+- **L2 = girar** (con un "clic" justo donde sale el giro) y **R2 = agacharse / deslizarse / caer en plancha**
+  (con resistencia firme). Los botones normales siguen funcionando. En Crash 3, si quieres la carrera rápida (R2) o
+  la bazooka (L2 + ○), pon `accionR2` / `accionL2` en `Original` en los ajustes.
 - **Botón de micrófono:** pausa o reanuda los gatillos (luz del micrófono encendida = en pausa).
 - **Ctrl+C:** cierra CrashSense, vuelve a mostrar el DualSense y libera los gatillos.
 - `CrashSense.exe demo` prueba todos los efectos sin abrir el juego.

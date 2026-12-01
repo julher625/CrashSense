@@ -13,8 +13,8 @@ public class GameFeedbackEngineTests
     {
         var engine = new GameFeedbackEngine(new CrashSenseSettings());
         DualSenseOutput o = engine.Compute(T0, gameActive: true, effectsEnabled: true);
-        Assert.Equal(TriggerEffect.Feedback(3, 2), o.LeftTrigger);
-        Assert.Equal(TriggerEffect.Feedback(3, 2), o.RightTrigger);
+        Assert.Equal(TriggerEffect.Weapon(3, 5, 6), o.LeftTrigger);
+        Assert.Equal(TriggerEffect.Feedback(2, 4), o.RightTrigger);
         Assert.Equal(((byte)0xFF, (byte)0x5A, (byte)0x00), (o.Red, o.Green, o.Blue));
         Assert.Equal(0, o.HeavyMotor);
         Assert.False(o.MicLed);
@@ -37,7 +37,7 @@ public class GameFeedbackEngineTests
         Assert.Equal(0, fading.HeavyMotor);
 
         DualSenseOutput rest = engine.Compute(T0 + TimeSpan.FromMilliseconds(500), true, true);
-        Assert.Equal(TriggerEffect.Feedback(3, 2), rest.RightTrigger);
+        Assert.Equal(TriggerEffect.Feedback(2, 4), rest.RightTrigger);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class GameFeedbackEngineTests
         var engine = new GameFeedbackEngine(new CrashSenseSettings { ImpactThreshold = 15 });
         engine.OnGameFeedback(new VirtualFeedback(new RumbleRequest(20, 0), null));
         DualSenseOutput o = engine.Compute(T0, true, true);
-        Assert.Equal(TriggerEffect.Feedback(3, 2), o.RightTrigger);
+        Assert.Equal(TriggerEffect.Feedback(2, 4), o.RightTrigger);
         Assert.Equal(20, o.HeavyMotor);
     }
 
