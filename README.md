@@ -16,7 +16,7 @@ DualSense (PS5 controller) support for **Crash Bandicoot N. Sane Trilogy** on PC
   | Life gained | happy rumble, green flash |
   | Life lost | heavy hit, triggers at full strength, red lightbar |
   | Aku Aku mask picked up / lost | soft golden pulse / hard hit |
-  | Masks held | shown on the player LEDs; three masks (invincible) make the lightbar shimmer gold |
+  | Masks held | shown on the player LEDs; the lightbar shimmers gold for exactly as long as Aku Aku's invincibility lasts |
 
 - **Rumble and lightbar**: the game's own rumble also reaches the DualSense and the triggers, and the lightbar
   glows Crash orange.
@@ -104,7 +104,7 @@ Created on first run at `%APPDATA%\CrashSense\settings.json` (keys are in Spanis
 | `destelloConGolpes` | `true` | Lightbar flashes towards white on hits |
 | `leerMemoriaDelJuego` | `true` | Read fruit, crates, lives and masks from the game (read-only) |
 | `efectosDelJuego` | `true` | Effects for each fruit, crate, life and mask |
-| `punteros` | see below | Pointer paths to `frutas`, `vidas`, `cajas`, `mascaras` |
+| `punteros` | see below | Pointer paths to `frutas`, `vidas`, `cajas`, `mascaras`, `invencible` |
 
 Rest effect (`gatilloL2` / `gatilloR2`): `modo` is `Libre` (free), `Resistencia` (constant resistance),
 `Arma` (gun trigger that clicks between `desde` and `hasta`) or `Vibracion`. `desde` is the zone where it starts
@@ -122,7 +122,8 @@ they are applied (Cheat Engine lists them bottom-up). Defaults:
 | `frutas` | `exe+1A69A98,18,70,B48` |
 | `vidas` | `exe+1AA27C8,10` |
 | `cajas` | `exe+1A877A0,70,60,D38` |
-| `mascaras` | `exe+1A69A98,78,A0,38` (least tested) |
+| `mascaras` | `exe+1A69A98,30,1B8` (moved 0x28 bytes in the Nov 2026 update) |
+| `invencible` | `exe+1A69A98,78,A0,38` (1 while Aku Aku's invincibility runs) |
 
 `CrashSense.exe memoria estado 30` prints the live counters and every event for 30 seconds, to check them with the
 game open. `CrashSense.exe memoria` also has value scans (`buscar`, `filtrar`), pattern search, `vigilar` and

@@ -53,6 +53,10 @@ internal sealed class GameMemoryLink(CrashSenseSettings settings) : IDisposable
         {
             engine.SetMasks(masks);
         }
+        if (_counters.Invincible is { } invincible)
+        {
+            engine.SetInvincible(invincible == 1);
+        }
     }
 
     public string Describe()
@@ -65,7 +69,7 @@ internal sealed class GameMemoryLink(CrashSenseSettings settings) : IDisposable
         {
             return "memoria: buscando…";
         }
-        return $"Frutas {Show(_counters.Wumpa)} · Cajas {Show(_counters.Crates)} · Vidas {Show(_counters.Lives)} · Máscaras {Show(_counters.Masks)}";
+        return $"Frutas {Show(_counters.Wumpa)} · Cajas {Show(_counters.Crates)} · Vidas {Show(_counters.Lives)} · Máscaras {Show(_counters.Masks)}{(_counters.Invincible == 1 ? " (invencible)" : "")}";
     }
 
     private static string Show(int? v) => v?.ToString() ?? "-";

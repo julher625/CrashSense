@@ -49,11 +49,16 @@ public sealed class PointerSettings
     [JsonPropertyName("cajas")]
     public string Crates { get; set; } = "exe+1A877A0,70,60,D38";
 
+    /// <summary>Aku Aku masks held (0-3). Moved 0x28 bytes in the Nov 2026 update compared with the CE table.</summary>
     [JsonPropertyName("mascaras")]
-    public string Masks { get; set; } = "exe+1A69A98,78,A0,38";
+    public string Masks { get; set; } = "exe+1A69A98,30,1B8";
+
+    /// <summary>1 while Aku Aku makes Crash invincible (three masks), 0 otherwise.</summary>
+    [JsonPropertyName("invencible")]
+    public string Invincible { get; set; } = "exe+1A69A98,78,A0,38";
 
     public CrashSense.Core.Memory.GamePointers ToPointers() => new(
-        Parse(Wumpa), Parse(Lives), Parse(Crates), Parse(Masks));
+        Parse(Wumpa), Parse(Lives), Parse(Crates), Parse(Masks), Parse(Invincible));
 
     private static CrashSense.Core.Memory.PointerPath? Parse(string text) =>
         CrashSense.Core.Memory.PointerPath.TryParse(text, out var path) ? path : null;
@@ -128,7 +133,8 @@ public sealed class CrashSenseSettings
 
     /// <summary>
     /// Pointer paths to the counters ("exe+module offset,offset,…,final offset", hex). From the community
-    /// Cheat Engine table by tentaclelad (FearLessRevolution t=32930); still valid after the Nov 2026 update.
+    /// Cheat Engine table by tentaclelad (FearLessRevolution t=32930); fruit, lives and crates still valid after the
+    /// Nov 2026 update, masks re-found with 'memoria vigilar'.
     /// </summary>
     [JsonPropertyName("punteros")]
     public PointerSettings Pointers { get; set; } = new();

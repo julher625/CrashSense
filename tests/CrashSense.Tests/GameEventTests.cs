@@ -107,3 +107,21 @@ public class GameEventTests
         Assert.Equal(0, quiet.Compute(TimeSpan.FromMilliseconds(1), true, true).HeavyMotor);
     }
 }
+
+public class InvincibilityTests
+{
+    [Fact]
+    public void GoldShimmerFollowsTheGamesInvincibilityFlag()
+    {
+        var engine = new GameFeedbackEngine(new CrashSenseSettings { UseGameLightbar = false });
+        engine.SetMasks(3);
+        engine.SetInvincible(false); // three masks but the timer ran out
+        DualSenseOutput o = engine.Compute(TimeSpan.FromSeconds(1), true, true);
+        Assert.Equal(((byte)0xFF, (byte)0x5A, (byte)0x00), (o.Red, o.Green, o.Blue));
+
+        engine.SetInvincible(true);
+        DualSenseOutput gold = engine.Compute(TimeSpan.FromSeconds(2), true, true);
+        Assert.Equal(255, gold.Red);
+        Assert.True(gold.Green >= 170);
+    }
+}

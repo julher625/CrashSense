@@ -74,7 +74,8 @@ public sealed class GameEventDetector
             now.Wumpa ?? _last.Wumpa,
             now.Lives ?? _last.Lives,
             now.Crates ?? _last.Crates,
-            now.Masks ?? _last.Masks);
+            now.Masks ?? _last.Masks,
+            now.Invincible ?? _last.Invincible);
         return events;
     }
 

@@ -28,6 +28,7 @@ public sealed class GameFeedbackEngine
     private double _envelope;
     private TimeSpan? _lastTick;
     private int _masks;
+    private bool? _invincible;
 
     public GameFeedbackEngine(CrashSenseSettings settings)
     {
@@ -108,12 +109,21 @@ public sealed class GameFeedbackEngine
         }
     }
 
-    /// <summary>Aku Aku masks currently held (0-3), so the lightbar can show them.</summary>
+    /// <summary>Aku Aku masks currently held (0-3), so the LEDs can show them.</summary>
     public void SetMasks(int masks)
     {
         lock (_lock)
         {
             _masks = Math.Clamp(masks, 0, 3);
+        }
+    }
+
+    /// <summary>Whether Aku Aku's invincibility is running, when the game tells us (otherwise 3 masks = invincible).</summary>
+    public void SetInvincible(bool invincible)
+    {
+        lock (_lock)
+        {
+            _invincible = invincible;
         }
     }
 
@@ -200,7 +210,7 @@ public sealed class GameFeedbackEngine
             (byte r, byte g, byte b) = _settings.UseGameLightbar && _gameLight is { } gl
                 ? (gl.Red, gl.Green, gl.Blue)
                 : _baseColor;
-            if (gameActive && _masks >= 3)
+            if (gameActive && (_invincible ?? _masks >= 3))
             {
                 // Three masks = invincible: the lightbar shimmers gold.
                 double wave = (Math.Sin(now.TotalMilliseconds / 120.0) + 1) / 2;

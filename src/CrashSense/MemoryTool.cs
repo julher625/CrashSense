@@ -129,7 +129,7 @@ internal static class MemoryTool
             }
             if (c != shown)
             {
-                Console.WriteLine($"{clock.Elapsed.TotalSeconds,7:F2}s  frutas {c.Wumpa?.ToString() ?? "-"} · cajas {c.Crates?.ToString() ?? "-"} · vidas {c.Lives?.ToString() ?? "-"} · máscaras {c.Masks?.ToString() ?? "-"}");
+                Console.WriteLine($"{clock.Elapsed.TotalSeconds,7:F2}s  frutas {c.Wumpa?.ToString() ?? "-"} · cajas {c.Crates?.ToString() ?? "-"} · vidas {c.Lives?.ToString() ?? "-"} · máscaras {c.Masks?.ToString() ?? "-"}{(c.Invincible == 1 ? " · invencible" : "")}");
                 shown = c;
             }
             Thread.Sleep(33);
