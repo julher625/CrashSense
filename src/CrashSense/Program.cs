@@ -36,6 +36,7 @@ internal static class Program
                 "lista" or "list" => List(),
                 "leer" or "read" => Read(args.Length > 1 && int.TryParse(args[1], out int s) ? s : 5),
                 "demo" => Demo(),
+                "memoria" => MemoryTool.Run(args, CrashSenseSettings.LoadOrCreate(CrashSenseSettings.DefaultPath, out _)),
                 "" => Run(always),
                 _ => Usage(),
             };
